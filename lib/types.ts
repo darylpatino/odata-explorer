@@ -30,10 +30,23 @@ export interface ODataMetadata {
   entitySets: ODataEntitySet[]
 }
 
+export type FilterOperator =
+  | 'eq' | 'ne' | 'gt' | 'lt' | 'ge' | 'le'
+  | 'contains' | 'startswith' | 'endswith'
+
+export interface FilterRow {
+  id: string
+  field: string
+  operator: FilterOperator
+  value: string
+}
+
 export interface QueryParams {
   select: string[]
-  filter: string
+  filters: FilterRow[]
+  rawFilter: string
+  filterMode: 'visual' | 'raw'
   orderby: string
+  orderbyDirection: 'asc' | 'desc'
   top: number
-  skip: number
 }

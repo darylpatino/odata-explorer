@@ -20,7 +20,7 @@ function formatValue(value: unknown): string {
 }
 
 export function ResultsTable() {
-  const { selectedEntitySet, results, totalCount, page, pageSize, setPage, loadingResults, resultsError } = useAppStore()
+  const { selectedEntitySet, results, totalCount, page, pageSize, setPage, loadingResults, resultsError, queryParams } = useAppStore()
 
   if (!selectedEntitySet) {
     return (
@@ -30,17 +30,20 @@ export function ResultsTable() {
     )
   }
 
-  const columns = selectedEntitySet.entity?.properties ?? []
-  const totalPages = Math.ceil(totalCount / pageSize)
-  const start = page * pageSize + 1
-  const end = Math.min(start + pageSize - 1, totalCount)
+  const allColumns = selectedEntitySet.entity?.properties ?? []
+  const columns = queryParams.select.length > 0
+    ? allColumns.filter(c => queryParams.select.includes(c.name))
+    : allColumns
+
+  const effectivePageSize = queryParams.top > 0 ? queryParams.top : pageSize
+  const totalPages = Math.ceil(totalCount / effectivePageSize)
+  const start = page * effectivePageSize + 1
+  const end = Math.min(start + effectivePageSize - 1, totalCount)
 
   if (loadingResults && results.length === 0) {
     return (
       <div className="flex-1 p-4 space-y-2 overflow-auto">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
+        {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
       </div>
     )
   }
@@ -58,17 +61,14 @@ export function ResultsTable() {
       <div className="flex items-center justify-between px-4 py-2 border-b shrink-0">
         <span className="text-sm font-medium font-mono">{selectedEntitySet.name}</span>
         {totalCount > 0 && (
-          <span className="text-sm text-muted-foreground">
-            {start}–{end} of {totalCount}
-          </span>
+          <span className="text-sm text-muted-foreground">{start}–{end} of {totalCount}</span>
         )}
       </div>
-
       <div className="flex-1 overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              {columns.map((col) => (
+              {columns.map(col => (
                 <TableHead key={col.name} className="font-mono text-xs whitespace-nowrap">
                   {col.isKey ? `* ${col.name}` : col.name}
                 </TableHead>
@@ -78,7 +78,7 @@ export function ResultsTable() {
           <TableBody>
             {results.map((row, i) => (
               <TableRow key={i}>
-                {columns.map((col) => (
+                {columns.map(col => (
                   <TableCell key={col.name} className="font-mono text-xs max-w-xs truncate">
                     {formatValue(row[col.name])}
                   </TableCell>
@@ -88,15 +88,12 @@ export function ResultsTable() {
           </TableBody>
         </Table>
       </div>
-
       {totalPages > 1 && (
         <div className="flex items-center justify-between px-4 py-2 border-t shrink-0">
           <Button variant="outline" size="sm" onClick={() => setPage(page - 1)} disabled={page === 0 || loadingResults}>
             Previous
           </Button>
-          <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {totalPages}
-          </span>
+          <span className="text-sm text-muted-foreground">Page {page + 1} of {totalPages}</span>
           <Button variant="outline" size="sm" onClick={() => setPage(page + 1)} disabled={page >= totalPages - 1 || loadingResults}>
             Next
           </Button>
